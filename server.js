@@ -3,20 +3,26 @@ const app = express();
 const http = require('http').createServer(app);
 const io = require('socket.io')(http);
 
-// အရေးကြီးဆုံးအချက်: index.html ကို တိုက်ရိုက်ခေါ်ခိုင်းခြင်း
-app.get('/', (req, res) => {
-    res.sendFile(__dirname + '/index.html');
-});
-
-// ကျန်တဲ့ ဖိုင်များ (css, js) ရှိရင် ရှာနိုင်ရန်
 app.use(express.static(__dirname));
 
+const users = {}; // ID နှင့် Socket ID ကို မှတ်ထားရန်
+
 io.on('connection', (socket) => {
-    socket.on('join-room', (roomId) => socket.join(roomId));
+    socket.on('register', (id) => { users[id] = socket.id; });
+    
+    socket.on('invite', (data) => {
+        if(users[data.targetId]) {
+            io.to(users[data.targetId]).emit('invite-received', {from: data.myId});
+        }
+    });
+
+    socket.on('accept', (inviterId) => {
+        io.to(users[inviterId]).emit('game-start', {});
+    });
+
     socket.on('roll', (data) => {
-        io.to(data.roomId).emit('opponent-rolled', data.value);
+        io.to(users[data.targetId]).emit('opponent-rolled', data.val);
     });
 });
 
-const PORT = process.env.PORT || 3000;
-http.listen(PORT, () => console.log('Server is running on port ' + PORT));
+http.listen(process.env.PORT || 3000, () => console.log('Server running...'));
