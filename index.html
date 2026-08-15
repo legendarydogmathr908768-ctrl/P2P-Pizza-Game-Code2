@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizza Game World</title>
+    <!-- Socket.io ကို အလိုလို ရှာတွေ့အောင် ဒီအတိုင်းထားပါ -->
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #ff4757; --bg: #1a1a2e; --card: #16213e; --text: #f1f2f6; --accent: #ffa502; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Login */
+        #login-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .login-box { background: var(--card); padding: 30px; border-radius: 20px; text-align: center; width: 80%; }
+        input { width: 100%; padding: 15px; border-radius: 10px; border: none; margin-bottom: 10px; background: #0f3460; color: white; text-align: center; }
+        button { background: var(--primary); color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: 600; cursor: pointer; }
+
+        /* Game UI */
+        #game-ui { display: none; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .dice-box { font-size: 80px; text-align: center; margin: 20px 0; animation: shake 0.5s; }
+        @keyframes shake { 0% { transform: rotate(0deg); } 50% { transform: rotate(15deg); } }
+        .score-board { display: flex; justify-content: space-around; background: var(--card); padding: 15px; border-radius: 15px; }
+    </style>
+</head>
+<body>
+
+    <!-- Login -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>Pizza Game World</h2>
+            <input type="password" id="pwd" placeholder="Enter Password">
+            <button onclick="checkLogin()">Enter World</button>
+        </div>
+    </div>
+
+    <!-- Main UI -->
+    <div id="game-ui">
+        <header>
+            <h1>Pizza Game</h1>
+            <div id="my-id">ID: ---</div>
+        </header>
+
+        <div class="score-board">
+            <div>You: <span id="my-score">0</span></div>
+            <div>Opponent: <span id="opp-score">0</span></div>
+        </div>
+
+        <div class="dice-box" id="dice">🎲</div>
+        <button onclick="roll()">Roll Dice</button>
+        <p id="status" style="margin-top: 15px; text-align: center;">Ready to play!</p>
+    </div>
+
+    <script>
+        const socket = io();
+        let myScore = 0;
+        let oppScore = 0;
+        let round = 1;
+
+        function checkLogin() {
+            if(document.getElementById('pwd').value === 'Pizza110210') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('game-ui').style.display = 'block';
+                socket.emit('join-room', 'room123');
+            } else { alert("Wrong Password!"); }
+        }
+
+        function roll() {
+            if(round > 10) { alert("Game Over!"); return; }
+            let val = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('dice').innerText = val;
+            socket.emit('roll', {roomId: 'room123', value: val});
+            document.getElementById('status').innerText = "Rolling...";
+        }
+
+        socket.on('opponent-rolled', (val) => {
+            document.getElementById('status').innerText = "Opponent rolled: " + val;
+            // ဂိမ်း Logic ဆက်ထည့်ရန် ဒီနေရာမှာ ဆက်ရေးပါ
+        });
+    </script>
+</body>
+</html>
